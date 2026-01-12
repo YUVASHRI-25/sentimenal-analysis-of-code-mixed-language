@@ -3,10 +3,13 @@ Sentiment Analyzer for Code-Mixed Languages
 Uses transformer-based models for multilingual sentiment analysis
 """
 
+import os
 import re
 from typing import Dict, Optional
-import numpy as np
+from dotenv import load_dotenv
 
+# Load environment variables
+load_dotenv()
 
 # Emoji sentiment mappings
 POSITIVE_EMOJIS = set([
@@ -31,18 +34,28 @@ class SentimentAnalyzer:
     Supports Hinglish, Spanglish, and other language mixtures
     """
     
-    def __init__(self, model_name: str = "xlm-roberta-base"):
+    def __init__(self, model_name: str = None):
         """
         Initialize the sentiment analyzer
         
         Args:
             model_name: Name of the transformer model to use
         """
-        self.model_name = model_name
+        # Get model name from environment or use default
+        self.model_name = model_name or os.getenv(
+            'MODEL_NAME', 
+            'cardiffnlp/twitter-xlm-roberta-base-sentiment'
+        )
+        self.use_transformer = os.getenv('USE_TRANSFORMER_MODEL', 'False').lower() == 'true'
         self.model = None
         self.tokenizer = None
         self.is_loaded = False
-        self._load_model()
+        self.device = None
+        
+        if self.use_transformer:
+            self._load_model()
+        else:
+            print("Using rule-based sentiment analysis (USE_TRANSFORMER_MODEL=False)")
     
     def _load_model(self):
         """Load the sentiment analysis model"""
@@ -50,12 +63,10 @@ class SentimentAnalyzer:
             from transformers import AutoTokenizer, AutoModelForSequenceClassification
             import torch
             
-            # Using a multilingual model that works well with code-mixed text
-            # You can replace with a fine-tuned model for better results
-            model_name = "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+            print(f"Loading model: {self.model_name}")
             
-            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-            self.model = AutoModelForSequenceClassification.from_pretrained(model_name)
+            self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+            self.model = AutoModelForSequenceClassification.from_pretrained(self.model_name)
             self.model.eval()
             self.is_loaded = True
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
