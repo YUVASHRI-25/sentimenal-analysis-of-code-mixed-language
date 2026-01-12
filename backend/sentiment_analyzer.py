@@ -69,9 +69,11 @@ class SentimentAnalyzer:
     def _rule_based_analysis(self, text: str) -> Dict:
         """
         Fallback rule-based sentiment analysis for code-mixed text
+        Supports 10 major languages: Hindi, Tamil, Telugu, Bengali, Marathi,
+        Kannada, Malayalam, Gujarati, Punjabi, Spanish + English
         """
-        # Positive words in English, Hindi (Romanized), Tamil (Romanized), Spanish
-        positive_words = [
+        # Positive words across all 10 languages
+        positive_words = {
             # English - common positive words
             'good', 'great', 'awesome', 'amazing', 'excellent', 'love', 'happy',
             'wonderful', 'fantastic', 'best', 'nice', 'perfect', 'beautiful',
@@ -79,29 +81,56 @@ class SentimentAnalyzer:
             'fine', 'well', 'better', 'like', 'enjoy', 'fun', 'glad', 'pleased',
             'delighted', 'thrilled', 'excited', 'positive', 'thanks', 'thank',
             'appreciated', 'helpful', 'friendly', 'kind', 'sweet', 'cute',
-            # Hindi (Romanized) - common positive words  
+            
+            # Hindi (Romanized)
             'accha', 'achha', 'acha', 'badhiya', 'mast', 'zabardast', 'shandar',
             'pyar', 'khushi', 'maja', 'badiya', 'sundar', 'sahi', 'theek',
             'kamaal', 'jabardast', 'shaandaar', 'behtareen', 'lajawab', 'gazab',
             'dhamaal', 'jhakkas', 'bindaas', 'kadak', 'fatafat', 'khubsurat',
             'pasand', 'prem', 'anand', 'prasanna', 'uttam', 'shreshtha',
-            # Tamil (Romanized) - common positive words
+            
+            # Tamil (Romanized)
             'nalla', 'nallaa', 'super', 'semma', 'theri', 'mass', 'vera',
-            'level', 'romba', 'nandraga', 'arumai', 'azhaaga', 'inippu',
-            'sugam', 'magizhchi', 'sandhosham', 'mikka', 'periya', 'paravala',
-            'ok', 'okay', 'seri', 'nallavanga', 'nandri',
+            'level', 'nandraga', 'arumai', 'azhaaga', 'inippu', 'kidilan',
+            'sugam', 'magizhchi', 'sandhosham', 'periya', 'paravala',
+            'seri', 'nallavanga', 'nandri', 'adipoli', 'kidu', 'thala',
+            
             # Telugu (Romanized)
-            'manchidi', 'baaga', 'chala', 'super', 'bagundi', 'bavundi',
+            'manchidi', 'baaga', 'chala', 'bagundi', 'bavundi', 'superb',
+            'masthu', 'baagundhee', 'prema', 'santosham', 'anandham',
+            
             # Bengali (Romanized)
-            'bhalo', 'darun', 'khub', 'sundor', 'besh',
+            'bhalo', 'darun', 'khub', 'sundor', 'besh', 'valo', 'shundor',
+            'khushi', 'ananda', 'shanti', 'mishti', 'sundar', 'cha',
+            
+            # Marathi (Romanized)
+            'chhan', 'mast', 'khup', 'sundar', 'changla', 'barobar',
+            'majha', 'aawadla', 'khush', 'anand', 'premcha', 'uttam',
+            
+            # Kannada (Romanized)
+            'chennagi', 'tumba', 'thumba', 'sakkath', 'haude', 'olledu',
+            'khushi', 'santhosha', 'sundara', 'preethi', 'sogasu',
+            
+            # Malayalam (Romanized)
+            'nalla', 'valare', 'kollam', 'adipoli', 'kidilan', 'pwoli',
+            'kidu', 'katta', 'sugham', 'santhosham', 'ishtam', 'nannayi',
+            
+            # Gujarati (Romanized)
+            'saaru', 'bahu', 'majama', 'saru', 'sundar', 'rangeen',
+            'khush', 'anand', 'maja', 'mast', 'fatafat', 'sachi',
+            
+            # Punjabi (Romanized)
+            'vadiya', 'bahut', 'sohna', 'changa', 'badhiya', 'shandar',
+            'pyaar', 'khushi', 'mast', 'sahi', 'jabardast', 'kamaal',
+            
             # Spanish
             'bueno', 'excelente', 'amor', 'feliz', 'maravilloso', 'increible',
             'genial', 'fantastico', 'mejor', 'bonito', 'perfecto', 'bien',
-            'gracias', 'lindo', 'hermoso', 'encanta', 'alegre'
-        ]
+            'gracias', 'lindo', 'hermoso', 'encanta', 'alegre', 'contento'
+        }
         
-        # Negative words in English, Hindi (Romanized), Tamil (Romanized), Spanish
-        negative_words = [
+        # Negative words across all 10 languages
+        negative_words = {
             # English - common negative words
             'bad', 'terrible', 'awful', 'horrible', 'hate', 'sad', 'worst',
             'poor', 'disappointing', 'angry', 'upset', 'boring', 'ugly',
@@ -110,42 +139,107 @@ class SentimentAnalyzer:
             'irritating', 'annoyed', 'disappointed', 'unhappy', 'miserable',
             'sucks', 'suck', 'crap', 'rubbish', 'trash', 'garbage', 'sick',
             'tired', 'painful', 'hurt', 'broken', 'worse', 'problem', 'issue',
-            # Hindi (Romanized) - common negative words
+            
+            # Hindi (Romanized)
             'bura', 'kharab', 'ganda', 'bekaar', 'bekar', 'ghatiya', 'nafrat',
             'dukh', 'gussa', 'pareshaan', 'wahiyat', 'bakwas', 'faltu', 'bakwaas',
-            'galat', 'buri', 'nikamma', 'kamina', 'bewakoof', 'pagal', 'chutiya',
-            'harami', 'gadha', 'ullu', 'bevakuf', 'naalayak', 'nikammi', 'fazul',
-            'beizzat', 'sharam', 'problem', 'mushkil', 'takleef', 'dard',
-            # Tamil (Romanized) - common negative words
+            'galat', 'buri', 'nikamma', 'bewakoof', 'pagal', 'naalayak',
+            'fazul', 'mushkil', 'takleef', 'dard', 'problem',
+            
+            # Tamil (Romanized)
             'mosam', 'ketta', 'kettavan', 'sandai', 'kovam', 'sogam', 'kashtam',
-            'mokka', 'waste', 'worthless', 'pei', 'veri', 'aambalai', 'okkali',
-            'porandavan', 'naye', 'paavi', 'poda', 'podi', 'poi', 'thappu',
+            'mokka', 'waste', 'worthless', 'paavi', 'thappu', 'serila',
+            'koothi', 'okkali', 'bayam', 'valikuthu', 'vedhanai',
+            
             # Telugu (Romanized)
-            'cheddadi', 'kastam', 'mosam', 'pedda',
+            'cheddadi', 'kastam', 'mosam', 'chedu', 'nashtam', 'dukkham',
+            'kopam', 'baadhaga', 'peddha', 'tappuga', 'avasaram',
+            
             # Bengali (Romanized)
-            'kharap', 'baje', 'manda', 'dosh',
+            'kharap', 'baje', 'manda', 'dosh', 'koshto', 'dukkho',
+            'raag', 'boka', 'pagol', 'gelo', 'bhul', 'shomossa',
+            
+            # Marathi (Romanized)
+            'vaait', 'kharab', 'ganda', 'bekaar', 'wahiyat', 'dukh',
+            'raag', 'tras', 'samasya', 'chuk', 'galat', 'nirash',
+            
+            # Kannada (Romanized)
+            'ketta', 'kettadu', 'kashta', 'moham', 'bejaar', 'kopa',
+            'dukkha', 'thondare', 'samasyey', 'tappithu', 'kelsa',
+            
+            # Malayalam (Romanized)
+            'mosham', 'chetta', 'kashttam', 'vishamam', 'vedana', 'kopam',
+            'dukkham', 'preshnam', 'thettanu', 'patti', 'cherukkan',
+            
+            # Gujarati (Romanized)
+            'khotu', 'kharab', 'gandu', 'bekaar', 'dukh', 'gussa',
+            'takleef', 'problem', 'galat', 'bhari', 'muskeli',
+            
+            # Punjabi (Romanized)
+            'mada', 'kharab', 'ganda', 'bekaar', 'nafrat', 'dukh',
+            'gussa', 'pareshani', 'galat', 'buri', 'mushkil', 'panga',
+            
             # Spanish
             'malo', 'terrible', 'horrible', 'odio', 'triste', 'peor',
-            'decepcionante', 'feo', 'aburrido', 'enojado', 'enfermo', 'dolor'
-        ]
+            'decepcionante', 'feo', 'aburrido', 'enojado', 'enfermo', 'dolor',
+            'problemas', 'fracaso', 'tonto', 'estupido', 'molesto'
+        }
         
-        # Intensifiers that boost sentiment
-        intensifiers = [
+        # Intensifiers across all languages
+        intensifiers = {
+            # English
             'very', 'really', 'so', 'too', 'extremely', 'absolutely', 'totally',
-            'completely', 'highly', 'deeply', 'truly', 'seriously',
+            'completely', 'highly', 'deeply', 'truly', 'seriously', 'super',
+            # Hindi
             'bahut', 'bohot', 'boht', 'itna', 'kitna', 'zyada', 'ekdam', 'bilkul',
-            'romba', 'mikka', 'chala', 'khub', 'muy', 'mucho', 'demasiado'
-        ]
+            # Tamil
+            'romba', 'mikka', 'periya', 'athigam',
+            # Telugu
+            'chala', 'chaala', 'bagaa',
+            # Bengali
+            'khub', 'onek', 'boro',
+            # Marathi
+            'khup', 'ekdum', 'pharach',
+            # Kannada
+            'tumba', 'thumba', 'bhaari',
+            # Malayalam
+            'valare', 'bhayankara', 'kure',
+            # Gujarati
+            'bahu', 'ghanun', 'ati',
+            # Punjabi
+            'bahut', 'bada', 'bohta',
+            # Spanish
+            'muy', 'mucho', 'demasiado', 'bastante', 'tan'
+        }
         
-        # Negation words that flip sentiment
-        negations = [
+        # Negation words across all languages
+        negations = {
+            # English
             'not', 'no', 'never', 'neither', 'nobody', 'nothing', 'nowhere',
             'hardly', 'barely', 'dont', "don't", 'doesnt', "doesn't", 'didnt',
             "didn't", 'wont', "won't", 'cant', "can't", 'cannot', 'isnt', "isn't",
+            # Hindi
             'nahi', 'nhi', 'nahin', 'mat', 'na', 'mana', 'kabhi',
-            'illa', 'illai', 'vendam', 'koodathu',
-            'ledu', 'kaadu', 'no', 'nunca', 'nada', 'nadie'
-        ]
+            # Tamil
+            'illa', 'illai', 'vendam', 'koodathu', 'mudiyathu',
+            # Telugu
+            'ledu', 'kaadu', 'vaddu', 'kaadhu',
+            # Bengali
+            'na', 'noy', 'nei', 'kokhono',
+            # Marathi
+            'nahi', 'nako', 'kadhi',
+            # Kannada
+            'illa', 'beda', 'illaa',
+            # Malayalam
+            'illa', 'venda', 'aalla',
+            # Gujarati
+            'nathi', 'nahi', 'na',
+            # Punjabi
+            'nahi', 'na', 'nahin',
+            # Spanish
+            # Spanish
+            'no', 'nunca', 'nada', 'nadie', 'tampoco', 'jamas'
+        }
         
         text_lower = text.lower()
         words = re.findall(r'\b\w+\b', text_lower)

@@ -79,6 +79,7 @@ def normalize_transliterations(text: str) -> str:
 def detect_language_mix(text: str) -> List[str]:
     """
     Detect which languages are mixed in the text
+    Supports 10 major Indian languages + Spanish
     
     Args:
         text: Input text
@@ -87,8 +88,12 @@ def detect_language_mix(text: str) -> List[str]:
         List of detected language codes
     """
     detected = []
+    text_lower = text.lower()
+    words = text_lower.split()
     
-    # Check for Devanagari script (Hindi)
+    # === Script-based Detection (Native Scripts) ===
+    
+    # Check for Devanagari script (Hindi, Marathi)
     if re.search(r'[\u0900-\u097F]', text):
         detected.append('hi')
     
@@ -104,32 +109,158 @@ def detect_language_mix(text: str) -> List[str]:
     if re.search(r'[\u0C00-\u0C7F]', text):
         detected.append('te')
     
+    # Check for Kannada script
+    if re.search(r'[\u0C80-\u0CFF]', text):
+        detected.append('kn')
+    
+    # Check for Malayalam script
+    if re.search(r'[\u0D00-\u0D7F]', text):
+        detected.append('ml')
+    
+    # Check for Gujarati script
+    if re.search(r'[\u0A80-\u0AFF]', text):
+        detected.append('gu')
+    
+    # Check for Gurmukhi script (Punjabi)
+    if re.search(r'[\u0A00-\u0A7F]', text):
+        detected.append('pa')
+    
     # Check for Arabic script (Urdu)
     if re.search(r'[\u0600-\u06FF]', text):
         detected.append('ur')
     
-    # Check for Latin script (English/Spanish/etc.)
-    if re.search(r'[a-zA-Z]', text):
-        # Further distinguish between English and Spanish
-        spanish_indicators = ['ñ', 'á', 'é', 'í', 'ó', 'ú', 'ü']
-        if any(char in text.lower() for char in spanish_indicators):
-            detected.append('es')
-        detected.append('en')
+    # === Romanized Language Detection ===
     
-    # Check for romanized Hindi words
-    hindi_romanized_words = [
+    # Hindi/Hinglish romanized words
+    hindi_words = {
         'kya', 'hai', 'mein', 'nahi', 'accha', 'bahut', 'yaar', 'bhai',
         'aur', 'toh', 'bhi', 'ka', 'ki', 'ko', 'se', 'par', 'pe',
         'tha', 'thi', 'the', 'hoga', 'hogi', 'kaise', 'kaisa', 'kaisi',
-        'abhi', 'sab', 'kuch', 'zyada', 'kam', 'paas', 'dur', 'yahan'
-    ]
+        'abhi', 'sab', 'kuch', 'zyada', 'kam', 'paas', 'dur', 'yahan',
+        'woh', 'yeh', 'hum', 'tum', 'aap', 'karo', 'karna', 'raha',
+        'rahi', 'rahe', 'hona', 'jana', 'aana', 'lena', 'dena', 'dekho',
+        'suno', 'bolo', 'chalo', 'theek', 'sahi', 'galat', 'pyaar', 'dost'
+    }
     
-    text_lower = text.lower()
-    if any(word in text_lower.split() for word in hindi_romanized_words):
-        if 'hi' not in detected:
-            detected.append('hi-romanized')
+    # Tamil/Tanglish romanized words
+    tamil_words = {
+        'enna', 'epdi', 'eruka', 'iruku', 'irukku', 'nalla', 'illa', 'illai',
+        'romba', 'semma', 'theri', 'mass', 'vera', 'level', 'super', 'poda',
+        'podi', 'vanakkam', 'nandri', 'ama', 'aama', 'seri', 'paravala',
+        'soldra', 'sollra', 'pannra', 'pannunga', 'vaanga', 'ponga', 'inga',
+        'anga', 'enga', 'yenna', 'yepdi', 'ethuku', 'yen', 'enaku', 'unaku',
+        'azhaga', 'arumai', 'kashtam', 'sogam', 'sandhosham', 'kovam', 'bayam',
+        'da', 'di', 'pa', 'ma', 'thala', 'machan', 'macha', 'nanba', 'thambi'
+    }
     
-    # If no script detected, assume English
+    # Telugu romanized words
+    telugu_words = {
+        'enti', 'ela', 'undi', 'undi', 'manchidi', 'baaga', 'chala', 'ledu',
+        'kaadu', 'avunu', 'kadu', 'raa', 'ra', 'vastunna', 'vellipotunna',
+        'emundi', 'enduku', 'ekkada', 'ikkada', 'akkada', 'evaru', 'nenu',
+        'nuvvu', 'meeru', 'vaadu', 'aamey', 'manam', 'bagundi', 'bavundi',
+        'super', 'mass', 'dora', 'anna', 'akka', 'bava', 'bammardi'
+    }
+    
+    # Bengali/Benglish romanized words
+    bengali_words = {
+        'ki', 'kemon', 'achen', 'acho', 'bhalo', 'kharap', 'hobe', 'korbo',
+        'jabo', 'asbo', 'khabo', 'dekhbo', 'sunbo', 'bolbo', 'ami', 'tumi',
+        'apni', 'se', 'ora', 'amra', 'tomra', 'apnara', 'ekhane', 'okhane',
+        'kothay', 'keno', 'kobe', 'darun', 'sundor', 'mishti', 'didi', 'dada',
+        'bhai', 'bon', 'maa', 'baba', 'thik', 'ache', 'nei', 'hoye', 'gelo'
+    }
+    
+    # Marathi romanized words
+    marathi_words = {
+        'kay', 'kasa', 'aahe', 'nahi', 'chhan', 'khup', 'mast', 'bhau',
+        'tai', 'dada', 'aai', 'baba', 'mi', 'tu', 'tumhi', 'apan', 'amhi',
+        'karto', 'karte', 'jato', 'jate', 'yeto', 'yete', 'kha', 'pee',
+        'baghto', 'aikto', 'bola', 'zala', 'hota', 'asel', 'nako', 'pahije',
+        'bara', 'wait', 'sundar', 'changla', 'ekdum', 'kadhi', 'kuthe', 'koni'
+    }
+    
+    # Kannada romanized words
+    kannada_words = {
+        'enu', 'hege', 'ide', 'illa', 'chennagi', 'tumba', 'thumba', 'banni',
+        'hogi', 'baa', 'anna', 'akka', 'avva', 'appa', 'naanu', 'neenu',
+        'neevu', 'avanu', 'avalu', 'adu', 'idu', 'yelli', 'illi', 'alli',
+        'yaake', 'yaaru', 'hegiddiya', 'madtini', 'bartini', 'hogtini',
+        'super', 'mass', 'guru', 'maga', 'machi', 'sakkath', 'haude', 'solpa'
+    }
+    
+    # Malayalam romanized words
+    malayalam_words = {
+        'enthu', 'engane', 'und', 'illa', 'nalla', 'valare', 'kollam', 'pore',
+        'vaa', 'po', 'chechi', 'chetta', 'amma', 'achan', 'njan', 'nee',
+        'ningal', 'avan', 'aval', 'avar', 'evide', 'ivide', 'avide', 'enthinaa',
+        'aaru', 'sugham', 'mathi', 'venda', 'venam', 'potte', 'mone', 'mole',
+        'adipoli', 'kidilan', 'mass', 'pwoli', 'machane', 'kidu', 'katta'
+    }
+    
+    # Gujarati romanized words
+    gujarati_words = {
+        'shu', 'kem', 'chhe', 'nathi', 'saaru', 'bahu', 'majama', 'bhai',
+        'ben', 'mummy', 'papa', 'hu', 'tu', 'tame', 'ae', 'pelu', 'aavjo',
+        'kem cho', 'maja', 'aavu', 'jaavu', 'khaavu', 'karvu', 'bolvu',
+        'kya', 'ahiya', 'tyaa', 'kem', 'kon', 'kai', 'chokri', 'chokro',
+        'farak', 'fayde', 'sachi', 'khotu', 'thik', 'barobar', 'mast'
+    }
+    
+    # Punjabi romanized words
+    punjabi_words = {
+        'ki', 'kiven', 'hai', 'nahi', 'vadiya', 'bahut', 'sohna', 'veer',
+        'bhaji', 'paji', 'paaji', 'bebe', 'baapu', 'main', 'tusi', 'tussi',
+        'assi', 'ohh', 'ehh', 'kithe', 'ethe', 'othe', 'kyu', 'kaun', 'kehra',
+        'changa', 'mada', 'panga', 'chakk', 'chak', 'oye', 'yaar', 'veere',
+        'kiddan', 'sahi', 'galat', 'patola', 'gabru', 'jatt', 'putt', 'kudiye'
+    }
+    
+    # Spanish romanized words
+    spanish_words = {
+        'hola', 'como', 'estas', 'bien', 'mal', 'gracias', 'por', 'favor',
+        'que', 'bueno', 'malo', 'si', 'muy', 'mucho', 'poco', 'grande',
+        'pequeno', 'bonito', 'feo', 'amor', 'odio', 'feliz', 'triste',
+        'amigo', 'familia', 'casa', 'trabajo', 'escuela', 'comida', 'agua',
+        'tiempo', 'dinero', 'vida', 'muerte', 'noche', 'dia', 'mañana',
+        'chico', 'chica', 'hombre', 'mujer', 'nino', 'nina', 'padre', 'madre'
+    }
+    
+    # Check for romanized words
+    word_set = set(words)
+    
+    if word_set & hindi_words and 'hi' not in detected:
+        detected.append('hi-romanized')
+    if word_set & tamil_words and 'ta' not in detected:
+        detected.append('ta-romanized')
+    if word_set & telugu_words and 'te' not in detected:
+        detected.append('te-romanized')
+    if word_set & bengali_words and 'bn' not in detected:
+        detected.append('bn-romanized')
+    if word_set & marathi_words and 'mr' not in detected:
+        detected.append('mr-romanized')
+    if word_set & kannada_words and 'kn' not in detected:
+        detected.append('kn-romanized')
+    if word_set & malayalam_words and 'ml' not in detected:
+        detected.append('ml-romanized')
+    if word_set & gujarati_words and 'gu' not in detected:
+        detected.append('gu-romanized')
+    if word_set & punjabi_words and 'pa' not in detected:
+        detected.append('pa-romanized')
+    if word_set & spanish_words:
+        detected.append('es')
+    
+    # Check for Latin script (English)
+    if re.search(r'[a-zA-Z]', text):
+        # Check for Spanish special characters
+        spanish_indicators = ['ñ', 'á', 'é', 'í', 'ó', 'ú', 'ü', '¿', '¡']
+        if any(char in text.lower() for char in spanish_indicators):
+            if 'es' not in detected:
+                detected.append('es')
+        if 'en' not in detected:
+            detected.append('en')
+    
+    # If no language detected, assume English
     if not detected:
         detected.append('en')
     
@@ -139,6 +270,7 @@ def detect_language_mix(text: str) -> List[str]:
 def get_language_pair(detected_languages: List[str]) -> str:
     """
     Determine the language pair from detected languages
+    Supports 10 major language pairs
     
     Args:
         detected_languages: List of detected language codes
@@ -146,17 +278,27 @@ def get_language_pair(detected_languages: List[str]) -> str:
     Returns:
         Language pair code (e.g., 'hi-en')
     """
-    if 'hi' in detected_languages or 'hi-romanized' in detected_languages:
-        if 'en' in detected_languages:
-            return 'hi-en'
-    if 'es' in detected_languages and 'en' in detected_languages:
-        return 'es-en'
-    if 'bn' in detected_languages and 'en' in detected_languages:
-        return 'bn-en'
-    if 'ta' in detected_languages and 'en' in detected_languages:
-        return 'ta-en'
-    if 'te' in detected_languages and 'en' in detected_languages:
-        return 'te-en'
+    # Check for each language pair
+    lang_mappings = {
+        ('hi', 'hi-romanized'): 'hi-en',      # Hindi-English
+        ('ta', 'ta-romanized'): 'ta-en',      # Tamil-English
+        ('te', 'te-romanized'): 'te-en',      # Telugu-English
+        ('bn', 'bn-romanized'): 'bn-en',      # Bengali-English
+        ('mr', 'mr-romanized'): 'mr-en',      # Marathi-English
+        ('kn', 'kn-romanized'): 'kn-en',      # Kannada-English
+        ('ml', 'ml-romanized'): 'ml-en',      # Malayalam-English
+        ('gu', 'gu-romanized'): 'gu-en',      # Gujarati-English
+        ('pa', 'pa-romanized'): 'pa-en',      # Punjabi-English
+        ('es',): 'es-en',                      # Spanish-English
+    }
+    
+    has_english = 'en' in detected_languages
+    
+    for lang_codes, pair in lang_mappings.items():
+        for code in lang_codes:
+            if code in detected_languages:
+                if has_english or code.endswith('-romanized'):
+                    return pair
     
     return 'en'
 

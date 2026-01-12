@@ -21,9 +21,15 @@ function SentimentAnalyzer({ setResult, loading, setLoading }) {
       setLanguages([
         { code: 'auto', name: 'Auto-detect' },
         { code: 'hi-en', name: 'Hinglish (Hindi-English)' },
-        { code: 'es-en', name: 'Spanglish (Spanish-English)' },
-        { code: 'bn-en', name: 'Benglish (Bengali-English)' },
         { code: 'ta-en', name: 'Tanglish (Tamil-English)' },
+        { code: 'te-en', name: 'Telugu-English' },
+        { code: 'bn-en', name: 'Benglish (Bengali-English)' },
+        { code: 'mr-en', name: 'Marathi-English' },
+        { code: 'kn-en', name: 'Kannada-English' },
+        { code: 'ml-en', name: 'Malayalam-English' },
+        { code: 'gu-en', name: 'Gujarati-English' },
+        { code: 'pa-en', name: 'Punjabi-English' },
+        { code: 'es-en', name: 'Spanglish (Spanish-English)' },
       ])
     }
   }
