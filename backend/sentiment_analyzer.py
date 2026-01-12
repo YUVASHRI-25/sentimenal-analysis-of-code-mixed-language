@@ -150,9 +150,20 @@ class SentimentAnalyzer:
             'irritating', 'annoyed', 'disappointed', 'unhappy', 'miserable',
             'sucks', 'suck', 'crap', 'rubbish', 'trash', 'garbage', 'sick',
             'tired', 'painful', 'hurt', 'broken', 'worse', 'problem', 'issue',
+            'slow', 'crash', 'crashes', 'crashed', 'crashing', 'lag', 'lagging',
+            'laggy', 'buggy', 'bug', 'bugs', 'freeze', 'freezes', 'frozen',
+            'hang', 'hangs', 'hanging', 'error', 'errors', 'glitch', 'glitchy',
+            'unresponsive', 'unstable', 'unreliable', 'inconsistent', 'flawed',
+            'defective', 'faulty', 'inferior', 'subpar', 'mediocre', 'lacking',
+            'underwhelming', 'frustrating', 'aggravating', 'infuriating',
+            'dissatisfied', 'regret', 'regretful', 'wasted', 'overrated',
+            'overhyped', 'letdown', 'disaster', 'nightmare', 'mess', 'messy',
+            'clunky', 'awkward', 'confusing', 'complicated', 'difficult',
+            'impossible', 'unusable', 'impractical', 'inconvenient', 'annoying',
             
             # Hindi (Romanized)
             'bura', 'kharab', 'ganda', 'bekaar', 'bekar', 'ghatiya', 'nafrat',
+            'slow', 'dhima', 'dheema', 'latency', 'hang', 'crash',
             'dukh', 'gussa', 'pareshaan', 'wahiyat', 'bakwas', 'faltu', 'bakwaas',
             'galat', 'buri', 'nikamma', 'bewakoof', 'pagal', 'naalayak',
             'fazul', 'mushkil', 'takleef', 'dard', 'problem',
@@ -248,15 +259,53 @@ class SentimentAnalyzer:
             # Punjabi
             'nahi', 'na', 'nahin',
             # Spanish
-            # Spanish
             'no', 'nunca', 'nada', 'nadie', 'tampoco', 'jamas'
+        }
+        
+        # Contrast words - these indicate that what comes AFTER is more important
+        # "UI is good BUT performance is bad" => negative overall
+        contrast_words = {
+            # English
+            'but', 'however', 'although', 'though', 'yet', 'still', 'except',
+            'unfortunately', 'sadly', 'whereas', 'nevertheless', 'nonetheless',
+            # Hindi
+            'lekin', 'par', 'magar', 'parantu', 'kintu', 'phir',
+            # Tamil
+            'aana', 'aanal', 'endhalum',
+            # Telugu
+            'kani', 'kaani', 'aithe',
+            # Bengali
+            'kintu', 'tobe', 'tao',
+            # Marathi
+            'pan', 'parantu', 'matra',
+            # Kannada
+            'aadare', 'aadaroo',
+            # Malayalam
+            'pakshe', 'ennal',
+            # Gujarati
+            'pan', 'parantu',
+            # Punjabi
+            'par', 'lekin', 'parantu',
+            # Spanish
+            'pero', 'aunque', 'sino', 'embargo'
         }
         
         text_lower = text.lower()
         words = re.findall(r'\b\w+\b', text_lower)
         
+        # Find if there's a contrast word - split sentiment analysis
+        contrast_index = -1
+        for i, word in enumerate(words):
+            if word in contrast_words:
+                contrast_index = i
+                break
+        
         pos_count = 0
         neg_count = 0
+        pos_before_contrast = 0
+        neg_before_contrast = 0
+        pos_after_contrast = 0
+        neg_after_contrast = 0
         has_intensifier = False
         has_negation = False
         
@@ -274,7 +323,7 @@ class SentimentAnalyzer:
             if word in negations:
                 has_negation = True
         
-        # Count positive and negative words
+        # Count positive and negative words with contrast awareness
         for i, word in enumerate(words):
             # Check if preceded by negation (within 3 words)
             is_negated = False
@@ -283,16 +332,40 @@ class SentimentAnalyzer:
                     is_negated = True
                     break
             
+            # Determine if word is before or after contrast
+            is_after_contrast = contrast_index >= 0 and i > contrast_index
+            
             if word in positive_words:
                 if is_negated:
-                    neg_count += 1  # Negated positive = negative
+                    if is_after_contrast:
+                        neg_after_contrast += 1
+                    else:
+                        neg_before_contrast += 1
                 else:
-                    pos_count += 1
+                    if is_after_contrast:
+                        pos_after_contrast += 1
+                    else:
+                        pos_before_contrast += 1
             elif word in negative_words:
                 if is_negated:
-                    pos_count += 0.5  # Negated negative = mild positive
+                    if is_after_contrast:
+                        pos_after_contrast += 0.5
+                    else:
+                        pos_before_contrast += 0.5
                 else:
-                    neg_count += 1
+                    if is_after_contrast:
+                        neg_after_contrast += 1
+                    else:
+                        neg_before_contrast += 1
+        
+        # If there's a contrast word, what comes AFTER matters more (2x weight)
+        if contrast_index >= 0:
+            # Content after "but/lekin" is more important
+            pos_count += pos_before_contrast * 0.4 + pos_after_contrast * 1.5
+            neg_count += neg_before_contrast * 0.4 + neg_after_contrast * 1.5
+        else:
+            pos_count += pos_before_contrast + pos_after_contrast
+            neg_count += neg_before_contrast + neg_after_contrast
         
         # Apply intensifier boost
         if has_intensifier:
